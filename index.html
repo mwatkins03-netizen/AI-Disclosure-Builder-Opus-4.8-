@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Disclosure Builder</title>
+<meta name="description" content="Show how AI supported your work — clearly, honestly, and in your own words. Built on the Monash University AI disclosure framework." />
+<style>
+  :root{
+    --green:#1f3329; --green-2:#2b4034; --green-3:#3a4a38; --check:#2e6e4e;
+    --cream:#f2efe4; --paper:#ffffff; --gold:#c6a667; --gold-deep:#9a7b3f;
+    --tan:#b08d57; --ink:#1f3329; --muted:#5a6b58; --line:#cbc6b4; --line-soft:#e3ddcc;
+    --radius:12px; --shadow:0 1px 2px rgba(31,51,41,.06);
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:var(--sans); color:var(--ink); background:var(--cream);
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  a{color:inherit;}
+  .wrap{width:100%; max-width:920px; margin:0 auto; padding:0 22px; flex:1; display:flex; flex-direction:column;}
+  .screen{display:none; animation:fade .35s ease; padding:26px 0 60px;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  /* top bar */
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:16px 0 6px; gap:14px;}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:700; font-size:15px; letter-spacing:-.2px;}
+  .brand .dot{width:22px; height:22px; border-radius:6px; background:var(--green); display:flex; align-items:center; justify-content:center; color:var(--gold); font-size:13px;}
+  .progress{display:flex; align-items:center; gap:6px; flex:1; max-width:430px; margin-left:auto;}
+  .pstep{flex:1; height:5px; border-radius:3px; background:var(--line-soft);}
+  .pstep.done{background:var(--gold);}
+  .pstep.now{background:var(--green);}
+  .restart{font-size:12.5px; color:var(--muted); background:none; border:none; cursor:pointer; padding:6px 4px; display:flex; align-items:center; gap:5px;}
+  .restart:hover{color:var(--ink);}
+
+  /* headings */
+  .kicker{font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--gold-deep); font-weight:600; margin-bottom:12px;}
+  h1{font-size:40px; line-height:1.04; font-weight:800; letter-spacing:-1px; margin:0 0 14px;}
+  h1 .alt{color:var(--gold);}
+  h2{font-size:26px; line-height:1.12; font-weight:800; letter-spacing:-.6px; margin:0 0 12px;}
+  .lead{font-size:17px; color:var(--green-3); max-width:60ch; margin:0 0 26px;}
+  .qlabel{font-size:17px; font-weight:700; margin:0 0 4px;}
+  .qhint{font-size:13.5px; color:var(--muted); margin:0 0 14px;}
+
+  /* buttons */
+  .btn{font-family:inherit; font-size:15px; font-weight:600; border-radius:10px; padding:12px 22px; cursor:pointer; border:1px solid transparent; display:inline-flex; align-items:center; gap:8px; transition:transform .08s ease, background .15s ease;}
+  .btn:active{transform:scale(.985);}
+  .btn-primary{background:var(--green); color:var(--cream); border-color:var(--green);}
+  .btn-primary:hover{background:#15241c;}
+  .btn-gold{background:var(--gold); color:var(--green); border-color:var(--gold);}
+  .btn-gold:hover{background:#bb9954;}
+  .btn-ghost{background:var(--paper); color:var(--ink); border-color:var(--line);}
+  .btn-ghost:hover{border-color:var(--green); background:#fbf9f2;}
+  .navrow{display:flex; gap:10px; margin-top:30px; align-items:center;}
+  .navrow .spacer{flex:1;}
+
+  /* welcome */
+  .hero{background:var(--green); color:var(--cream); border-radius:20px; padding:42px 40px; position:relative; overflow:hidden;}
+  .hero .lead{color:#cdd6cb;}
+  .pillars{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:28px 0 30px;}
+  .pillar{background:var(--green-2); border-radius:12px; padding:16px;}
+  .pillar .pi{width:34px; height:34px; border-radius:9px; background:var(--gold); color:var(--green); display:flex; align-items:center; justify-content:center; font-size:18px; margin-bottom:10px;}
+  .pillar h3{font-size:14.5px; margin:0 0 4px; color:var(--cream); font-weight:700;}
+  .pillar p{font-size:12.5px; color:#b9c4b7; margin:0; line-height:1.45;}
+  .footnote{font-size:12px; color:#8ba089; margin-top:6px;}
+  .hero .footnote{display:flex; align-items:center; gap:7px;}
+
+  /* how it works steps */
+  .steps{display:flex; flex-direction:column; gap:14px; margin-bottom:8px;}
+  .stepcard{display:flex; gap:16px; background:var(--paper); border:1px solid var(--line-soft); border-radius:14px; padding:18px 20px; box-shadow:var(--shadow);}
+  .stepnum{flex:none; width:38px; height:38px; border-radius:50%; background:var(--cream); border:1px solid var(--gold); color:var(--gold-deep); font-weight:800; display:flex; align-items:center; justify-content:center; font-size:16px;}
+  .stepcard h3{margin:2px 0 4px; font-size:16px; font-weight:700;}
+  .stepcard p{margin:0; font-size:14px; color:var(--muted);}
+
+  /* examples grid */
+  .exgrid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .excard{background:var(--paper); border:1px solid var(--line-soft); border-radius:14px; padding:18px; cursor:pointer; text-align:left; font-family:inherit; box-shadow:var(--shadow); transition:border-color .15s, transform .08s;}
+  .excard:hover{border-color:var(--gold); transform:translateY(-2px);}
+  .excard .ei{width:40px; height:40px; border-radius:10px; background:var(--green); color:var(--gold); display:flex; align-items:center; justify-content:center; font-size:20px; margin-bottom:12px;}
+  .excard h3{margin:0 0 5px; font-size:17px; font-weight:700;}
+  .excard p{margin:0; font-size:13.5px; color:var(--muted); line-height:1.5;}
+  .excard .tier{font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--gold-deep); margin-bottom:9px;}
+
+  /* form controls */
+  .field{margin-bottom:28px;}
+  .chips{display:flex; flex-wrap:wrap; gap:9px;}
+  .chip{font-family:inherit; font-size:14px; padding:9px 16px; border-radius:22px; border:1px solid var(--line); background:var(--paper); color:var(--ink); cursor:pointer; transition:all .12s;}
+  .chip:hover{border-color:var(--green);}
+  .chip.sel{background:var(--green); color:var(--cream); border-color:var(--green);}
+  .opts{display:flex; flex-direction:column; gap:9px;}
+  .opt{display:flex; align-items:center; gap:11px; background:var(--paper); border:1px solid var(--line); border-radius:11px; padding:12px 14px; cursor:pointer; font-size:14.5px; transition:border-color .12s;}
+  .opt:hover{border-color:var(--green);}
+  .opt .box{flex:none; width:20px; height:20px; border-radius:6px; border:1.5px solid var(--line); display:flex; align-items:center; justify-content:center; color:#fff; font-size:13px;}
+  .opt.sel{border-color:var(--green);}
+  .opt.sel .box{background:var(--green); border-color:var(--green);}
+  .opt .radio{border-radius:50%;}
+  textarea, input[type=text]{font-family:inherit; font-size:15px; width:100%; border:1px solid var(--line); border-radius:11px; padding:12px 14px; background:var(--paper); color:var(--ink); resize:vertical; line-height:1.55;}
+  textarea:focus, input[type=text]:focus{outline:none; border-color:var(--green); box-shadow:0 0 0 3px rgba(31,51,41,.08);}
+  .yesno{display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:460px;}
+  .bigopt{background:var(--paper); border:1.5px solid var(--line); border-radius:14px; padding:20px; cursor:pointer; text-align:center; font-family:inherit; transition:all .12s;}
+  .bigopt:hover{border-color:var(--green);}
+  .bigopt.sel{border-color:var(--green); background:#fbf9f2;}
+  .bigopt .bi{font-size:26px; margin-bottom:8px;}
+  .bigopt h3{margin:0 0 4px; font-size:17px; font-weight:700;}
+  .bigopt p{margin:0; font-size:13px; color:var(--muted);}
+  .otherwrap{margin-top:10px; display:none;}
+  .otherwrap.show{display:block;}
+
+  /* review / label */
+  .label-card{background:var(--paper); border:1px solid var(--line-soft); border-left:5px solid var(--gold); border-radius:0 14px 14px 0; padding:24px 26px; box-shadow:var(--shadow);}
+  .label-head{display:flex; align-items:center; gap:10px; margin-bottom:6px;}
+  .label-check{width:24px; height:24px; border-radius:50%; background:var(--check); color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px; flex:none;}
+  .label-head h3{margin:0; font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--gold-deep); font-weight:700;}
+  .label-title{font-size:21px; font-weight:800; margin:0 0 12px; letter-spacing:-.3px;}
+  .label-body{font-size:15.5px; line-height:1.6; color:var(--green-3); margin:0 0 16px; white-space:pre-wrap;}
+  .label-meta{display:flex; flex-wrap:wrap; gap:8px; border-top:1px solid var(--line-soft); padding-top:14px;}
+  .metatag{font-size:12px; background:var(--cream); border:1px solid var(--line-soft); border-radius:8px; padding:5px 11px; color:var(--green-3);}
+  .metatag b{color:var(--gold-deep); font-weight:600;}
+
+  .edit-toggle{font-size:13px; color:var(--gold-deep); background:none; border:none; cursor:pointer; padding:0; font-weight:600; display:inline-flex; align-items:center; gap:5px; margin-top:4px;}
+  .edit-toggle:hover{text-decoration:underline;}
+  .edit-area{display:none; margin-top:10px;}
+  .edit-area.show{display:block;}
+
+  .exportbar{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:22px;}
+  .toast{position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--green); color:var(--cream); padding:11px 20px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:all .25s; z-index:50; box-shadow:0 6px 20px rgba(31,51,41,.25);}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .reflect{background:var(--green); color:var(--cream); border-radius:14px; padding:18px 22px; margin-top:24px; display:flex; gap:14px; align-items:flex-start;}
+  .reflect .ri{font-size:22px; color:var(--gold);}
+  .reflect p{margin:0; font-size:14px; color:#cdd6cb; line-height:1.55;}
+  .reflect b{color:var(--cream);}
+
+  .err{color:#9a3b2f; font-size:13px; margin-top:8px; display:none;}
+  .err.show{display:block;}
+
+  /* ===== images, icons, color-coding ===== */
+  /* welcome icon strip */
+  .iconstrip{display:flex; gap:10px; margin:26px 0 28px; flex-wrap:wrap;}
+  .iconstrip .ist{display:flex; align-items:center; gap:9px; background:var(--green-2); border-radius:11px; padding:8px 12px 8px 8px;}
+  .iconstrip img{width:38px; height:38px; border-radius:9px; display:block;}
+  .iconstrip span{font-size:12px; color:#cdd6cb; line-height:1.2;}
+  .iconstrip span b{display:block; color:var(--cream); font-weight:700; font-size:12.5px;}
+
+  /* example cards with scene banner + icon badge */
+  .excard{padding:0; overflow:hidden;}
+  .excard .banner{position:relative; height:118px; background:var(--green); display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .excard .banner img.cardicon{width:68px; height:68px; border-radius:16px; display:block;}
+  .excard .body{padding:18px;}
+  .tierflag{position:absolute; top:10px; right:10px; font-size:10.5px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:#fff; padding:4px 9px; border-radius:7px;}
+
+  /* dimension color dots on build questions */
+  .qlabel .dim{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; vertical-align:1px;}
+  .dim-tool{background:#2f6f6a;} .dim-nature{background:#9a7b3f;} .dim-extent{background:#b5653f;} .dim-author{background:#2e6e4e;}
+
+  /* tier accent + intensity meter on review label */
+  .tierbadge{display:inline-flex; align-items:center; gap:7px; font-size:11px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:#fff; padding:5px 11px; border-radius:8px; margin-bottom:12px;}
+  .labelicon{width:40px; height:40px; border-radius:11px; object-fit:cover; flex:none;}
+  .meter{display:flex; gap:6px; margin:4px 0 18px;}
+  .meter .seg{flex:1; text-align:center;}
+  .meter .bar{height:7px; border-radius:4px; background:var(--line-soft);}
+  .meter .seg.on .bar{background:var(--segcolor,#9a7b3f);}
+  .meter .lbl{font-size:10.5px; margin-top:6px; color:var(--text-muted,#8a9488); letter-spacing:.2px;}
+  .meter .seg.on .lbl{color:var(--green-3); font-weight:700;}
+
+  /* color-coded meta chips + legend */
+  .legend{display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--muted); margin:0 0 10px;}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .legend i{width:10px; height:10px; border-radius:50%; display:inline-block;}
+  .cchip{font-size:12.5px; border-radius:8px; padding:6px 11px 6px 10px; display:inline-flex; align-items:center; gap:7px;}
+  .cchip i{width:9px; height:9px; border-radius:50%; flex:none;}
+  .cchip b{font-weight:700;}
+
+  /* preview modal */
+  .modal-bg{position:fixed; inset:0; background:rgba(20,32,25,.62); display:none; align-items:flex-start; justify-content:center; padding:40px 18px; z-index:60; overflow-y:auto;}
+  .modal-bg.show{display:flex;}
+  .modal{background:var(--cream); border-radius:18px; max-width:560px; width:100%; overflow:hidden; box-shadow:0 20px 60px rgba(20,32,25,.4);}
+  .modal .mscene{position:relative; background:var(--green); line-height:0;}
+  .modal .mscene img{width:100%; height:auto; display:block;}
+  .modal .mscene .tierflag{top:14px; right:14px; font-size:11px;}
+  .modal .mbody{padding:22px 24px 24px;}
+  .modal .mclose{position:absolute; top:12px; left:12px; width:32px; height:32px; border-radius:50%; border:none; background:rgba(255,255,255,.9); cursor:pointer; font-size:16px; color:var(--green); display:flex; align-items:center; justify-content:center;}
+  .modal h3.mtitle{font-size:22px; font-weight:800; margin:0 0 4px; letter-spacing:-.3px;}
+  .modal .mquote{font-size:14.5px; line-height:1.55; color:var(--green-3); background:var(--paper); border-left:4px solid var(--gold); border-radius:0 10px 10px 0; padding:13px 15px; margin:12px 0 16px;}
+  .modal .mmeta{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:18px;}
+
+  @media (max-width:680px){
+    h1{font-size:32px;} .hero{padding:30px 24px;} .pillars{grid-template-columns:1fr;}
+    .exgrid{grid-template-columns:1fr;} .exportbar{grid-template-columns:1fr;} .yesno{grid-template-columns:1fr;}
+    .progress{display:none;}
+  }
+
+  /* print: only the label */
+  #printable{display:none;}
+  @media print{
+    body *{visibility:hidden;}
+    #printable, #printable *{visibility:visible;}
+    #printable{display:block; position:absolute; left:0; top:0; width:100%; padding:40px;}
+    @page{margin:18mm;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar" id="topbar">
+    <div class="brand"><span class="dot">✶</span> AI Disclosure Builder</div>
+    <div class="progress" id="progress" aria-hidden="true">
+      <span class="pstep" data-p="1"></span>
+      <span class="pstep" data-p="2"></span>
+      <span class="pstep" data-p="3"></span>
+      <span class="pstep" data-p="4"></span>
+    </div>
+    <button class="restart" id="restartBtn" title="Start over">↺ Start over</button>
+  </div>
+
+  <!-- 1. WELCOME -->
+  <section class="screen active" id="s-welcome">
+    <div class="hero">
+      <div class="kicker" style="color:var(--gold)">Academic integrity · made simple</div>
+      <h1>AI Disclosure<br><span class="alt">Builder</span></h1>
+      <p class="lead">Show how AI supported your work — clearly, honestly, and in your own words.</p>
+      <div class="pillars">
+        <div class="pillar"><div class="pi">◎</div><h3>Be transparent</h3><p>Name what you used and how you used it.</p></div>
+        <div class="pillar"><div class="pi">✎</div><h3>Own your work</h3><p>Your ideas and words stay yours.</p></div>
+        <div class="pillar"><div class="pi">✸</div><h3>Learn the craft</h3><p>Reflect on AI's role in your process.</p></div>
+      </div>
+      <div class="iconstrip">
+        <div class="ist"><img src="assets/icon-no-ai.png" alt="" /><span><b>No AI</b>Your own work</span></div>
+        <div class="ist"><img src="assets/icon-idea.png" alt="" /><span><b>Idea generation</b>Light use</span></div>
+        <div class="ist"><img src="assets/icon-drafting.png" alt="" /><span><b>Drafting &amp; revising</b>Moderate use</span></div>
+        <div class="ist"><img src="assets/icon-research.png" alt="" /><span><b>Research</b>Substantial use</span></div>
+      </div>
+      <button class="btn btn-gold" onclick="go('howitworks')">Get started →</button>
+      <p class="footnote">◧ Built on the Monash University AI disclosure framework.</p>
+    </div>
+  </section>
+
+  <!-- 2. HOW IT WORKS -->
+  <section class="screen" id="s-howitworks">
+    <div class="kicker">How it works</div>
+    <h2>Four things a good disclosure answers</h2>
+    <p class="lead">Honest disclosure isn't about confessing — it's about showing your process. You'll answer these in plain language, and we'll assemble the label for you.</p>
+    <div class="steps">
+      <div class="stepcard"><div class="stepnum">1</div><div><h3>Which AI tools did you use?</h3><p>Name them — ChatGPT, Copilot, Gemini, Claude, and so on. Or none at all.</p></div></div>
+      <div class="stepcard"><div class="stepnum">2</div><div><h3>How did you use them?</h3><p>Brainstorming, drafting, revising, research — the nature of the help.</p></div></div>
+      <div class="stepcard"><div class="stepnum">3</div><div><h3>How much did you use them?</h3><p>A single prompt, a few rounds, or throughout — the extent of the help.</p></div></div>
+      <div class="stepcard"><div class="stepnum">4</div><div><h3>What did you do yourself?</h3><p>The edits, judgement, and thinking that make the work your own.</p></div></div>
+    </div>
+    <div class="navrow">
+      <button class="btn btn-ghost" onclick="go('welcome')">← Back</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="go('examples')">See examples →</button>
+    </div>
+  </section>
+
+  <!-- 3. EXAMPLES -->
+  <section class="screen" id="s-examples">
+    <div class="kicker">Choose an example</div>
+    <h2>What disclosure looks like in practice</h2>
+    <p class="lead">Explore four worked examples along a ladder of AI use. Open any one to preview the finished label — then use it as a starting point, or build your own from scratch.</p>
+    <div class="exgrid" id="exgrid"></div>
+    <div class="navrow">
+      <button class="btn btn-ghost" onclick="go('howitworks')">← Back</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="startFresh()">Build my own →</button>
+    </div>
+  </section>
+
+  <!-- 4. BUILD -->
+  <section class="screen" id="s-build">
+    <div class="kicker">Build your disclosure</div>
+    <h2>Tell us how AI fit into your work</h2>
+
+    <div class="field">
+      <p class="qlabel">Did you use AI on this assignment?</p>
+      <div class="yesno" style="margin-top:12px;">
+        <button class="bigopt" id="ai-yes" onclick="setUsedAI(true)"><div class="bi">✦</div><h3>Yes, I used AI</h3><p>For any part of the process</p></button>
+        <button class="bigopt" id="ai-no" onclick="setUsedAI(false)"><div class="bi">○</div><h3>No AI used</h3><p>Entirely my own work</p></button>
+      </div>
+    </div>
+
+    <div id="ai-detail">
+      <div class="field">
+        <p class="qlabel"><span class="dim dim-tool"></span>Which AI tool(s) did you use?</p>
+        <p class="qhint">Select all that apply.</p>
+        <div class="chips" id="toolChips"></div>
+        <div class="otherwrap" id="toolOtherWrap"><input type="text" id="toolOther" placeholder="Name the other tool…" oninput="saveOther()" /></div>
+      </div>
+
+      <div class="field">
+        <p class="qlabel"><span class="dim dim-nature"></span>How did you use it?</p>
+        <p class="qhint">Pick the kinds of help you got — the nature of the use.</p>
+        <div class="opts" id="useOpts"></div>
+      </div>
+
+      <div class="field">
+        <p class="qlabel"><span class="dim dim-extent"></span>How much did you use it?</p>
+        <p class="qhint">The extent of the help.</p>
+        <div class="opts" id="extentOpts"></div>
+      </div>
+
+      <div class="field">
+        <p class="qlabel"><span class="dim dim-author"></span>What did you do yourself, in your own words?</p>
+        <p class="qhint">The edits, checks, and thinking that make this work yours. This goes into your disclosure.</p>
+        <textarea id="authorship" rows="3" placeholder="e.g. I rewrote every AI suggestion in my own words, verified all sources, and developed the argument myself." oninput="saveAuthorship()"></textarea>
+      </div>
+    </div>
+
+    <p class="err" id="buildErr">Please answer whether you used AI to continue.</p>
+    <div class="navrow">
+      <button class="btn btn-ghost" onclick="go('examples')">← Back</button>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="toReview()">Review my disclosure →</button>
+    </div>
+  </section>
+
+  <!-- 5. REVIEW -->
+  <section class="screen" id="s-review">
+    <div class="kicker">Review &amp; export</div>
+    <h2>Your disclosure label</h2>
+    <p class="lead">Here's your disclosure, assembled from your answers. Read it over — edit the wording so it sounds like you — then export it.</p>
+
+    <div class="meter" id="meter" aria-hidden="true"></div>
+
+    <div class="label-card" id="labelCard">
+      <div style="display:flex; align-items:flex-start; gap:14px;">
+        <img class="labelicon" id="labelIcon" src="assets/icon-idea.png" alt="" />
+        <div style="flex:1;">
+          <span class="tierbadge" id="tierBadge">AI use</span>
+          <p class="label-title" id="labelTitle">—</p>
+        </div>
+      </div>
+      <p class="label-body" id="labelBody">—</p>
+      <p class="legend" id="legend" style="margin-top:6px;"></p>
+      <div class="label-meta" id="labelMeta"></div>
+    </div>
+
+    <button class="edit-toggle" id="editToggle" onclick="toggleEdit()">✎ Edit the wording</button>
+    <div class="edit-area" id="editArea">
+      <textarea id="editBox" rows="5" oninput="onEdit()"></textarea>
+      <button class="btn btn-ghost" style="margin-top:10px; font-size:13px; padding:8px 14px;" onclick="resetWording()">↺ Reset to suggested wording</button>
+    </div>
+
+    <div class="exportbar">
+      <button class="btn btn-primary" onclick="copyLabel()">⧉ Copy to clipboard</button>
+      <button class="btn btn-ghost" onclick="downloadHTML()">⌬ Download HTML</button>
+      <button class="btn btn-ghost" onclick="window.print()">⤓ Download PDF</button>
+    </div>
+
+    <div class="reflect">
+      <span class="ri">✦</span>
+      <p><b>Transparency builds trust.</b> A good disclosure shows your process and protects your integrity — it never makes your work look weaker. Well done.</p>
+    </div>
+
+    <div class="navrow">
+      <button class="btn btn-ghost" onclick="go('build')">← Edit my answers</button>
+      <div class="spacer"></div>
+      <button class="btn btn-ghost" onclick="startOver()">Start a new disclosure</button>
+    </div>
+  </section>
+
+</div>
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closePreview()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="mscene">
+      <button class="mclose" onclick="closePreview()" aria-label="Close preview">✕</button>
+      <img id="mScene" src="" alt="" />
+      <span class="tierflag" id="mFlag"></span>
+    </div>
+    <div class="mbody">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+        <img id="mIcon" src="" alt="" style="width:42px; height:42px; border-radius:11px;" />
+        <h3 class="mtitle" id="mTitle">—</h3>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin:0 0 4px;">Example disclosure</p>
+      <p class="mquote" id="mQuote">—</p>
+      <div class="mmeta" id="mMeta"></div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-ghost" style="flex:none;" onclick="closePreview()">Close</button>
+        <button class="btn btn-primary" style="flex:1;" id="mUse">Use as a starting point →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="printable"></div>
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+/* ---------- data ---------- */
+var TOOLS = ["ChatGPT","Microsoft Copilot","Google Gemini","Claude","Grok","Perplexity","Other"];
+var USES = [
+  {id:"brainstorm", label:"Brainstorming ideas", verb:"brainstorm ideas and explore directions"},
+  {id:"outline",    label:"Outlining & structuring", verb:"outline and structure my work"},
+  {id:"draft",      label:"Drafting text", verb:"draft sections of text"},
+  {id:"revise",     label:"Revising & improving clarity", verb:"revise and improve the clarity, structure, and tone"},
+  {id:"research",   label:"Research & finding sources", verb:"locate and identify credible sources"},
+  {id:"summarize",  label:"Summarizing material", verb:"summarize material and key points"},
+  {id:"translate",  label:"Translation & language support", verb:"support translation and language"},
+  {id:"feedback",   label:"Feedback on my work", verb:"get feedback on my own work"},
+  {id:"code",       label:"Coding & data analysis", verb:"assist with coding and data analysis"}
+];
+var EXTENTS = [
+  {id:"single", label:"A single prompt", frag:"I used it for a single prompt."},
+  {id:"few",    label:"A few prompts", frag:"I used it across a few prompts."},
+  {id:"several",label:"Several rounds", frag:"I worked through several rounds with it."},
+  {id:"through",label:"Throughout the assignment", frag:"I used it at several points throughout the assignment."}
+];
+/* dimension colours — shared by build questions and label chips */
+var DIM = {
+  tool:   {label:"Tool(s)",     color:"#2f6f6a", bg:"#e4efed", text:"#1f4f4a"},
+  nature: {label:"Nature",      color:"#9a7b3f", bg:"#f3ecdc", text:"#6e5526"},
+  extent: {label:"Extent",      color:"#b5653f", bg:"#f6e7df", text:"#7d3f23"},
+  author: {label:"What you did", color:"#2e6e4e", bg:"#e3efe7", text:"#1f4d36"}
+};
+/* AI-use intensity ladder — colour-codes the whole label */
+var TIERS = [
+  {key:"none",        label:"No AI used",      color:"#2e6e4e", icon:"assets/icon-no-ai.png"},
+  {key:"light",       label:"Light AI use",    color:"#9a7b3f", icon:"assets/icon-idea.png"},
+  {key:"moderate",    label:"Moderate AI use", color:"#c0743a", icon:"assets/icon-drafting.png"},
+  {key:"substantial", label:"Substantial AI use", color:"#a8482b", icon:"assets/icon-research.png"}
+];
+var RUNGS = ["None","Light","Moderate","Substantial"];
+
+var EXAMPLES = [
+  {
+    level:0, icon:"assets/icon-no-ai.png", scene:"assets/scene-no-ai.jpg",
+    tier:"No AI used", title:"No AI used",
+    blurb:"Work completed independently, without AI assistance.",
+    usedAI:false, tools:[], uses:[], extent:"",
+    authorship:"The research, analysis, and writing are entirely my own.",
+    sentence:"I completed this assessment without using AI-generated content. The research, analysis, and writing are entirely my own."
+  },
+  {
+    level:1, icon:"assets/icon-idea.png", scene:"assets/scene-idea.jpg",
+    tier:"Light use", title:"Idea generation",
+    blurb:"AI used to brainstorm and explore options before writing.",
+    usedAI:true, tools:["ChatGPT"], uses:["brainstorm","outline"], extent:"few",
+    authorship:"I evaluated and developed every idea independently, and the writing, structure, and analysis are my own.",
+    sentence:"I used ChatGPT to brainstorm possible directions and explore options before I began writing. I used it across a few prompts. I evaluated and developed every idea independently, and the writing, structure, and analysis are my own. The final ideas, analysis, and words submitted are my own."
+  },
+  {
+    level:2, icon:"assets/icon-drafting.png", scene:"assets/scene-drafting.jpg",
+    tier:"Moderate use", title:"Drafting & revising",
+    blurb:"AI used to improve clarity, structure, and tone of my own draft.",
+    usedAI:true, tools:["ChatGPT"], uses:["revise"], extent:"several",
+    authorship:"I wrote the initial draft myself and rewrote every suggestion in my own words.",
+    sentence:"I used ChatGPT to revise and improve the clarity, structure, and tone of my work. I worked through several rounds with it. I wrote the initial draft myself and rewrote every suggestion in my own words. The final ideas, analysis, and words submitted are my own."
+  },
+  {
+    level:3, icon:"assets/icon-research.png", scene:"assets/scene-research.jpg",
+    tier:"Substantial use", title:"Research & analysis",
+    blurb:"AI used to locate, summarize, and compare sources during research.",
+    usedAI:true, tools:["ChatGPT"], uses:["research","summarize"], extent:"through",
+    authorship:"I verified every source independently and conducted the analysis and interpretation myself.",
+    sentence:"I used ChatGPT to locate and identify credible sources and to summarize material and key points. I used it at several points throughout the assignment. I verified every source independently and conducted the analysis and interpretation myself. The final ideas, analysis, and words submitted are my own."
+  }
+];
+
+/* ---------- state ---------- */
+var SAVE_KEY = "ai-disclosure-builder-v1";
+var state = {
+  screen:"welcome", usedAI:null, tools:[], otherTool:"", uses:[], extent:"",
+  authorship:"", sentence:"", edited:false, editedText:""
+};
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }catch(e){} }
+function load(){ try{ var s=localStorage.getItem(SAVE_KEY); if(s) state=Object.assign(state, JSON.parse(s)); }catch(e){} }
+
+/* ---------- navigation ---------- */
+var SCREENS = ["welcome","howitworks","examples","build","review"];
+var PROGRESS_MAP = {howitworks:1, examples:2, build:3, review:4};
+function go(name){
+  state.screen = name; save();
+  document.querySelectorAll(".screen").forEach(function(el){ el.classList.remove("active"); });
+  document.getElementById("s-"+name).classList.add("active");
+  updateProgress(name);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function updateProgress(name){
+  var cur = PROGRESS_MAP[name] || 0;
+  document.querySelectorAll(".pstep").forEach(function(el){
+    var p = +el.dataset.p;
+    el.classList.toggle("done", p < cur);
+    el.classList.toggle("now", p === cur);
+  });
+}
+
+/* ---------- examples ---------- */
+function renderExamples(){
+  var g = document.getElementById("exgrid"); g.innerHTML = "";
+  EXAMPLES.forEach(function(ex, i){
+    var t = TIERS[ex.level];
+    var b = document.createElement("button");
+    b.className = "excard";
+    b.onclick = function(){ openPreview(i); };
+    b.innerHTML =
+      '<div class="banner">'+
+        '<span class="tierflag" style="background:'+t.color+'">'+t.label+'</span>'+
+        '<img class="cardicon" src="'+ex.icon+'" alt="" />'+
+      '</div>'+
+      '<div class="body"><div class="tier">'+ex.tier+'</div>'+
+      '<h3>'+ex.title+'</h3><p>'+ex.blurb+'</p></div>';
+    g.appendChild(b);
+  });
+}
+/* ---------- preview modal ---------- */
+function openPreview(i){
+  var ex = EXAMPLES[i], t = TIERS[ex.level];
+  document.getElementById("mScene").src = ex.scene;
+  document.getElementById("mIcon").src = ex.icon;
+  document.getElementById("mTitle").textContent = ex.title;
+  document.getElementById("mQuote").textContent = ex.sentence;
+  var flag = document.getElementById("mFlag");
+  flag.textContent = t.label; flag.style.background = t.color;
+  document.getElementById("mQuote").style.borderLeftColor = t.color;
+  var mm = document.getElementById("mMeta"); mm.innerHTML = "";
+  exampleChips(ex).forEach(function(c){ mm.appendChild(c); });
+  document.getElementById("mUse").onclick = function(){ closePreview(); useExample(i); };
+  document.getElementById("modalBg").classList.add("show");
+}
+function closePreview(){ document.getElementById("modalBg").classList.remove("show"); }
+function exampleChips(ex){
+  var chips = [];
+  if(!ex.usedAI){ chips.push(makeChip(DIM.author, "AI use: none")); return chips; }
+  chips.push(makeChip(DIM.tool, ex.tools.join(", ")||"AI tool"));
+  var nat = ex.uses.map(function(id){ return USES.filter(function(x){return x.id===id;})[0].label; });
+  if(nat.length) chips.push(makeChip(DIM.nature, nat.join(", ")));
+  var e = EXTENTS.filter(function(x){return x.id===ex.extent;})[0];
+  if(e) chips.push(makeChip(DIM.extent, e.label));
+  return chips;
+}
+function makeChip(dim, val){
+  var s = document.createElement("span");
+  s.className = "cchip";
+  s.style.background = dim.bg; s.style.color = dim.text;
+  s.innerHTML = '<i style="background:'+dim.color+'"></i><b>'+dim.label+':</b> '+val;
+  return s;
+}
+function useExample(i){
+  var ex = EXAMPLES[i];
+  state.usedAI = ex.usedAI;
+  state.tools = ex.tools.slice();
+  state.otherTool = "";
+  state.uses = ex.uses.slice();
+  state.extent = ex.extent;
+  state.authorship = ex.authorship;
+  state.edited = false; state.editedText = "";
+  save();
+  syncBuildUI();
+  go("build");
+}
+function startFresh(){
+  state.usedAI=null; state.tools=[]; state.otherTool=""; state.uses=[]; state.extent="";
+  state.authorship=""; state.edited=false; state.editedText="";
+  save(); syncBuildUI(); go("build");
+}
+
+/* ---------- build: render controls ---------- */
+function renderBuildControls(){
+  var tc = document.getElementById("toolChips"); tc.innerHTML="";
+  TOOLS.forEach(function(t){
+    var c = document.createElement("button");
+    c.className = "chip"; c.textContent = t; c.dataset.tool = t;
+    c.onclick = function(){ toggleTool(t); };
+    tc.appendChild(c);
+  });
+  var uo = document.getElementById("useOpts"); uo.innerHTML="";
+  USES.forEach(function(u){
+    var o = document.createElement("button");
+    o.className = "opt"; o.dataset.use = u.id;
+    o.onclick = function(){ toggleUse(u.id); };
+    o.innerHTML = '<span class="box">✓</span><span>'+u.label+'</span>';
+    uo.appendChild(o);
+  });
+  var eo = document.getElementById("extentOpts"); eo.innerHTML="";
+  EXTENTS.forEach(function(e){
+    var o = document.createElement("button");
+    o.className = "opt"; o.dataset.extent = e.id;
+    o.onclick = function(){ setExtent(e.id); };
+    o.innerHTML = '<span class="box radio">●</span><span>'+e.label+'</span>';
+    eo.appendChild(o);
+  });
+}
+function setUsedAI(v){
+  state.usedAI = v; save(); syncBuildUI();
+  document.getElementById("buildErr").classList.remove("show");
+}
+function toggleTool(t){
+  var i = state.tools.indexOf(t);
+  if(i>=0) state.tools.splice(i,1); else state.tools.push(t);
+  save(); syncBuildUI();
+}
+function saveOther(){ state.otherTool = document.getElementById("toolOther").value; save(); }
+function toggleUse(id){
+  var i = state.uses.indexOf(id);
+  if(i>=0) state.uses.splice(i,1); else state.uses.push(id);
+  save(); syncBuildUI();
+}
+function setExtent(id){ state.extent = id; save(); syncBuildUI(); }
+function saveAuthorship(){ state.authorship = document.getElementById("authorship").value; save(); }
+
+/* keep build UI in sync with state */
+function syncBuildUI(){
+  document.getElementById("ai-yes").classList.toggle("sel", state.usedAI===true);
+  document.getElementById("ai-no").classList.toggle("sel", state.usedAI===false);
+  document.getElementById("ai-detail").style.display = (state.usedAI===true) ? "block" : "none";
+  document.querySelectorAll("#toolChips .chip").forEach(function(c){
+    c.classList.toggle("sel", state.tools.indexOf(c.dataset.tool)>=0);
+  });
+  document.getElementById("toolOtherWrap").classList.toggle("show", state.tools.indexOf("Other")>=0);
+  document.getElementById("toolOther").value = state.otherTool || "";
+  document.querySelectorAll("#useOpts .opt").forEach(function(o){
+    o.classList.toggle("sel", state.uses.indexOf(o.dataset.use)>=0);
+  });
+  document.querySelectorAll("#extentOpts .opt").forEach(function(o){
+    o.classList.toggle("sel", state.extent===o.dataset.extent);
+  });
+  document.getElementById("authorship").value = state.authorship || "";
+}
+
+/* ---------- compose disclosure ---------- */
+function humanJoin(arr){
+  arr = arr.filter(Boolean);
+  if(arr.length===0) return "";
+  if(arr.length===1) return arr[0];
+  if(arr.length===2) return arr[0]+" and "+arr[1];
+  return arr.slice(0,-1).join(", ")+", and "+arr[arr.length-1];
+}
+function toolList(){
+  var t = state.tools.filter(function(x){ return x!=="Other"; });
+  if(state.tools.indexOf("Other")>=0 && state.otherTool.trim()) t.push(state.otherTool.trim());
+  else if(state.tools.indexOf("Other")>=0) t.push("another AI tool");
+  return t;
+}
+function deriveTitle(){
+  if(state.usedAI===false) return "No AI used";
+  var u = state.uses;
+  if(u.indexOf("research")>=0 || u.indexOf("summarize")>=0) return "Research & analysis";
+  if(u.indexOf("draft")>=0 || u.indexOf("revise")>=0) return "Drafting & revising";
+  if(u.indexOf("brainstorm")>=0 || u.indexOf("outline")>=0) return "Idea generation";
+  if(u.length>0) return "AI-assisted work";
+  return "AI used";
+}
+function deriveLevel(){
+  if(state.usedAI===false) return 0;
+  var u = state.uses;
+  if(u.indexOf("research")>=0 || u.indexOf("summarize")>=0 || u.indexOf("draft")>=0) return 3;
+  if(u.indexOf("revise")>=0 || u.indexOf("code")>=0 || u.indexOf("translate")>=0) return 2;
+  if(u.indexOf("brainstorm")>=0 || u.indexOf("outline")>=0 || u.indexOf("feedback")>=0) return 1;
+  return 2;
+}
+function composeSentence(){
+  if(state.usedAI===false){
+    var a = (state.authorship||"").trim();
+    return "I completed this assessment without using AI-generated content. " +
+      (a ? a : "The research, analysis, and writing are entirely my own.");
+  }
+  var tools = humanJoin(toolList());
+  var verbs = humanJoin(state.uses.map(function(id){
+    var m = USES.filter(function(x){return x.id===id;})[0]; return m? m.verb : "";
+  }));
+  var parts = [];
+  if(tools && verbs) parts.push("I used "+tools+" to "+verbs+".");
+  else if(tools) parts.push("I used "+tools+" while completing this assignment.");
+  else if(verbs) parts.push("I used AI to "+verbs+".");
+  else parts.push("I used AI while completing this assignment.");
+  var ext = EXTENTS.filter(function(e){return e.id===state.extent;})[0];
+  if(ext) parts.push(ext.frag);
+  var a2 = (state.authorship||"").trim();
+  if(a2) parts.push(a2);
+  parts.push("The final ideas, analysis, and words submitted are my own.");
+  return parts.join(" ");
+}
+
+/* ---------- review render ---------- */
+function toReview(){
+  if(state.usedAI===null){
+    document.getElementById("buildErr").classList.add("show");
+    window.scrollTo({top:document.getElementById("buildErr").offsetTop-200, behavior:"smooth"});
+    return;
+  }
+  state.sentence = composeSentence();
+  if(!state.edited) state.editedText = state.sentence;
+  save();
+  renderReview();
+  go("review");
+}
+function currentText(){ return state.edited ? state.editedText : state.sentence; }
+function metaChips(){
+  var chips = [];
+  if(state.usedAI===false){ chips.push({dim:DIM.author, val:"None"}); return chips; }
+  chips.push({dim:DIM.tool, val:humanJoin(toolList()) || "AI tool"});
+  var natures = state.uses.map(function(id){ return USES.filter(function(x){return x.id===id;})[0].label; });
+  if(natures.length) chips.push({dim:DIM.nature, val:natures.join(", ")});
+  var ext = EXTENTS.filter(function(e){return e.id===state.extent;})[0];
+  if(ext) chips.push({dim:DIM.extent, val:ext.label});
+  return chips;
+}
+function renderReview(){
+  var level = deriveLevel(), t = TIERS[level];
+  document.getElementById("labelTitle").textContent = deriveTitle();
+  document.getElementById("labelBody").textContent = currentText();
+  document.getElementById("editBox").value = currentText();
+
+  /* tier colour accent on the whole card */
+  document.getElementById("labelCard").style.borderLeftColor = t.color;
+  document.getElementById("labelIcon").src = t.icon;
+  var tb = document.getElementById("tierBadge");
+  tb.textContent = t.label; tb.style.background = t.color;
+
+  /* intensity meter — where this sits on the disclosure ladder */
+  var meter = document.getElementById("meter"); meter.innerHTML = "";
+  RUNGS.forEach(function(name, i){
+    var seg = document.createElement("div");
+    seg.className = "seg" + (i===level ? " on" : "");
+    seg.style.setProperty("--segcolor", t.color);
+    seg.innerHTML = '<div class="bar"></div><div class="lbl">'+name+'</div>';
+    meter.appendChild(seg);
+  });
+
+  /* legend */
+  var chips = metaChips();
+  var legend = document.getElementById("legend");
+  legend.innerHTML = '<span style="color:var(--muted);">Colour shows what each part covers:</span> ' +
+    chips.map(function(c){ return '<span><i style="background:'+c.dim.color+'"></i>'+c.dim.label+'</span>'; }).join("");
+
+  /* colour-coded meta chips */
+  var meta = document.getElementById("labelMeta"); meta.innerHTML = "";
+  chips.forEach(function(c){ meta.appendChild(makeChip(c.dim, c.val)); });
+}
+function toggleEdit(){
+  var a = document.getElementById("editArea");
+  a.classList.toggle("show");
+  if(a.classList.contains("show")) document.getElementById("editBox").focus();
+}
+function onEdit(){
+  state.edited = true;
+  state.editedText = document.getElementById("editBox").value;
+  document.getElementById("labelBody").textContent = state.editedText;
+  save();
+}
+function resetWording(){
+  state.edited = false; state.editedText = state.sentence; save();
+  document.getElementById("editBox").value = state.sentence;
+  document.getElementById("labelBody").textContent = state.sentence;
+}
+
+/* ---------- exports ---------- */
+function plainText(){
+  var title = deriveTitle();
+  var body = currentText();
+  var lines = ["AI DISCLOSURE — "+title+"  ["+TIERS[deriveLevel()].label+"]", "", body, ""];
+  if(state.usedAI!==false){
+    var t = humanJoin(toolList()); if(t) lines.push("Tool(s): "+t);
+    var natures = state.uses.map(function(id){ return USES.filter(function(x){return x.id===id;})[0].label; });
+    if(natures.length) lines.push("Nature of use: "+natures.join(", "));
+    var ext = EXTENTS.filter(function(e){return e.id===state.extent;})[0];
+    if(ext) lines.push("Extent: "+ext.label);
+  }
+  lines.push("");
+  lines.push("Created with the AI Disclosure Builder · based on the Monash University AI disclosure framework.");
+  return lines.join("\n");
+}
+function showToast(msg){
+  var t = document.getElementById("toast"); t.textContent = msg;
+  t.classList.add("show"); setTimeout(function(){ t.classList.remove("show"); }, 1900);
+}
+function copyLabel(){
+  var txt = plainText();
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){ showToast("Copied to clipboard ✓"); },
+      function(){ fallbackCopy(txt); });
+  } else { fallbackCopy(txt); }
+}
+function fallbackCopy(txt){
+  var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); showToast("Copied to clipboard ✓"); }catch(e){ showToast("Press Ctrl/Cmd+C to copy"); }
+  document.body.removeChild(ta);
+}
+/* coloured chip HTML for exports (no external images, self-contained) */
+function chipsHTML(){
+  return metaChips().map(function(c){
+    return '<span style="font-size:13px;background:'+c.dim.bg+';border-radius:8px;padding:5px 11px;color:'+c.dim.text+
+      ';margin:0 6px 6px 0;display:inline-block;"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+
+      c.dim.color+';margin-right:6px;"></span><b>'+c.dim.label+':</b> '+c.val+'</span>';
+  }).join("");
+}
+function labelHTML(){
+  var title = deriveTitle();
+  var body = currentText().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  var t = TIERS[deriveLevel()];
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Disclosure — '+title+'</title></head>'+
+    '<body style="margin:0;background:#f2efe4;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f3329;padding:40px;">'+
+    '<div style="max-width:620px;margin:0 auto;background:#fff;border:1px solid #e3ddcc;border-left:6px solid '+t.color+';border-radius:0 14px 14px 0;padding:26px 28px;">'+
+    '<span style="display:inline-block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#fff;font-weight:700;background:'+t.color+';padding:5px 11px;border-radius:8px;margin-bottom:12px;">'+t.label+'</span>'+
+    '<h1 style="font-size:22px;margin:0 0 12px;letter-spacing:-.3px;">'+title+'</h1>'+
+    '<p style="font-size:16px;line-height:1.6;color:#3a4a38;margin:0 0 16px;">'+body+'</p>'+
+    '<div style="border-top:1px solid #e3ddcc;padding-top:14px;">'+chipsHTML()+'</div></div>'+
+    '<p style="max-width:620px;margin:16px auto 0;font-size:12px;color:#8a9488;text-align:center;">Created with the AI Disclosure Builder · based on the Monash University AI disclosure framework.</p>'+
+    '</body></html>';
+}
+function downloadHTML(){
+  var blob = new Blob([labelHTML()], {type:"text/html"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = "ai-disclosure.html";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  showToast("Downloaded ai-disclosure.html ✓");
+}
+/* fill printable region before browser print */
+function preparePrint(){
+  var t = TIERS[deriveLevel()];
+  document.getElementById("printable").innerHTML =
+    '<div style="max-width:640px;margin:0 auto;border:1px solid #e3ddcc;border-left:6px solid '+t.color+';border-radius:0 14px 14px 0;padding:26px 28px;color:#1f3329;font-family:-apple-system,Segoe UI,Roboto,sans-serif;">'+
+    '<span style="display:inline-block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#fff;font-weight:700;background:'+t.color+';padding:5px 11px;border-radius:8px;margin-bottom:12px;">'+t.label+'</span>'+
+    '<h1 style="font-size:22px;margin:0 0 12px;">'+deriveTitle()+'</h1>'+
+    '<p style="font-size:16px;line-height:1.6;color:#3a4a38;margin:0 0 16px;">'+currentText().replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</p>'+
+    '<div style="border-top:1px solid #e3ddcc;padding-top:14px;margin-bottom:14px;">'+chipsHTML()+'</div>'+
+    '<p style="font-size:12px;color:#8a9488;margin:0;">Based on the Monash University AI disclosure framework.</p></div>';
+}
+window.addEventListener("beforeprint", preparePrint);
+
+/* ---------- restart ---------- */
+function startOver(){
+  state = {screen:"welcome", usedAI:null, tools:[], otherTool:"", uses:[], extent:"", authorship:"", sentence:"", edited:false, editedText:""};
+  save(); syncBuildUI(); go("welcome");
+}
+document.getElementById("restartBtn").onclick = function(){
+  if(confirm("Start over and clear your current disclosure?")) startOver();
+};
+document.addEventListener("keydown", function(e){ if(e.key==="Escape") closePreview(); });
+
+/* ---------- init ---------- */
+function init(){
+  load();
+  renderExamples();
+  renderBuildControls();
+  syncBuildUI();
+  if(state.screen==="review"){ state.sentence = composeSentence(); renderReview(); }
+  go(SCREENS.indexOf(state.screen)>=0 ? state.screen : "welcome");
+}
+init();
+</script>
+</body>
+</html>
